@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자동 업데이트 켜기 · 우리집 가계부</title>
+<link rel="icon" href="/icon-180.png">
+<style>
+  body { margin: 0; background: #f6f7f5; color: #2b2f2c; font: 16px/1.7 -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+  main { max-width: 560px; margin: 40px auto; padding: 28px 30px; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px #0001; }
+  h1 { color: #3f6e5a; font-size: 22px; margin: 0 0 6px; }
+  p { margin: 8px 0; }
+  .muted { color: #6b736e; font-size: 14px; }
+  label { display: block; margin-top: 18px; font-weight: 600; }
+  input { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; font-size: 16px; border: 1px solid #cfd6d1; border-radius: 8px; }
+  input:focus { outline: none; border-color: #3f6e5a; }
+  button { margin-top: 22px; width: 100%; padding: 13px; font-size: 17px; font-weight: 600; color: #fff; background: #3f6e5a; border: 0; border-radius: 10px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  ol { padding-left: 22px; margin: 6px 0; }
+  .box { margin-top: 22px; padding: 14px 16px; background: #e6f0eb; border-radius: 10px; font-size: 15px; }
+  #msg { margin-top: 12px; color: #b8433a; font-size: 14px; }
+  #state { margin-top: 10px; font-size: 14px; font-weight: 600; }
+  #state.on { color: #3f6e5a; } #state.off, #state.bad { color: #b8433a; }
+  .warn { margin-top: 16px; padding: 12px 14px; border-left: 4px solid #b8433a; background: #fff6f5; border-radius: 10px; font-size: 15px; }
+  .warn button { margin-top: 10px; }
+  .warn textarea { width: 100%; box-sizing: border-box; height: 90px; margin-top: 8px; font: 12px/1.5 Menlo, monospace; border: 1px solid #cfd6d1; border-radius: 8px; padding: 8px; color: #555; }
+  a { color: #3f6e5a; }
+  /* 설치 마무리 (?setup=1) */
+  .steps { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #6b736e; margin: 4px 0 12px; }
+  .steps .n { display: inline-flex; align-items: center; justify-content: center; width: 21px; height: 21px; border-radius: 50%; border: 1.5px solid #cfd6d1; font-size: 12px; margin-right: 2px; }
+  .steps .on { color: #3f6e5a; font-weight: 700; } .steps .on .n { border-color: #3f6e5a; }
+  .steps .done .n { background: #3f6e5a; border-color: #3f6e5a; color: #fff; }
+  .steps .bar { width: 24px; height: 1px; background: #cfd6d1; }
+  .linkbtn { display: block; margin: 16px auto 0; width: auto; padding: 4px; background: none; color: #6b736e; font-size: 13px; font-weight: 400; text-decoration: underline; }
+  .line { background: #fff; color: #3f6e5a; border: 1px solid #3f6e5a; }
+  #fin { text-align: center; }
+  #fin svg { color: #3f6e5a; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<main id="fin" style="display:none">
+  <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="28" r="26"/><path d="M17 29l7.5 7.5L39 21" stroke-width="2.6"/></svg>
+  <h1>설치가 끝났어요</h1>
+  <div class="steps" style="justify-content:center"><span class="done"><span class="n">✓</span> 이름·비밀번호</span><span class="bar"></span><span class="done"><span class="n">✓</span> 자동 업데이트</span></div>
+  <p class="muted">이제 새 기능은 저절로 들어와요.</p>
+  <button onclick="location.replace('/')">가계부 쓰러 가기</button>
+</main>
+<main id="main">
+  <h1 id="title">🌱 자동 업데이트 켜기</h1>
+  <div class="steps" id="setupSteps" style="display:none"><span class="done"><span class="n">✓</span> 이름·비밀번호</span><span class="bar"></span><span class="on"><span class="n">2</span> 자동 업데이트</span></div>
+  <p>한 번만 해 두면, 매일 새벽 3시에 새 기능을 저절로 받아요.<br><span class="muted">기록한 가계부 내용은 그대로 있어요.</span></p>
+
+  <label for="id">내 GitHub 아이디</label>
+  <input id="id" placeholder="예: kim-sister" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <p class="muted">GitHub에 로그인한 뒤 오른쪽 위 동그란 사진을 누르면 맨 위에 보이는 이름이에요.</p>
+
+  <label for="repo">내 저장소 이름</label>
+  <input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <p class="muted">설치할 때 정한 이름이라 보통 그대로 두면 돼요.</p>
+
+  <div id="state"></div>
+  <button id="go">GitHub에서 켜기</button>
+  <div id="msg"></div>
+
+  <div id="fail" class="warn" style="display:none">
+    <b style="color:#b8433a">복사가 안 됐어요.</b> GitHub 창은 아직 열지 않았어요.<br>
+    아래 <b>[내용 복사]</b>를 누르면 복사 후 GitHub 화면이 열려요.
+    <button id="again" type="button">내용 복사</button>
+    <p class="muted" style="margin:6px 0 0">그래도 안 되면 아래 칸을 눌러 전체 선택 → 복사</p>
+    <textarea id="yml" readonly></textarea>
+  </div>
+
+  <div id="badbox" class="warn" style="display:none">
+    <b style="color:#b8433a">업데이트 파일은 있는데 내용이 달라서 작동하지 않아요.</b> (주소 같은 다른 글이 붙여넣어진 경우)
+    <ol>
+      <li><b>GitHub에서 고치기</b> → 내용 복사 + GitHub <b>고치기 화면</b>이 열림</li>
+      <li>안의 글 모두 지우기 (윈도우 Ctrl+A · 맥 ⌘A) → 붙여넣기 (Ctrl+V · ⌘V)</li>
+      <li>오른쪽 위 초록 <b>Commit changes...</b> → 한 번 더 초록 <b>Commit changes</b></li>
+    </ol>
+  </div>
+
+  <div class="box" id="steps">
+    <b>GitHub 화면이 열리면</b>
+    <ol>
+      <li><b style="color:#c62828">바로 붙여넣지 마세요.</b> 열리자마자 커서가 맨 위 파일 이름 칸에 있어서, 그대로 붙여넣으면 오류가 나요. 아래 넓은 칸의 <b>Enter file contents here</b> 글자를 <b>먼저 한 번 클릭</b>한 뒤 <b>붙여넣기</b> 해요. (내용은 버튼을 누를 때 이미 복사됐어요 · 윈도우 Ctrl+V · 맥 ⌘V · 휴대폰은 길게 눌러 붙여넣기)
+        <img src="/paste-here.png" alt="깃허브 화면: 맨 위 이름 칸은 건드리지 말고, 아래 넓은 칸을 먼저 클릭한 뒤 붙여넣기" style="display:block;width:100%;margin:8px 0 4px;border:1px solid #cfd8d3;border-radius:10px"></li>
+      <li>오른쪽 위 초록색 <b>Commit changes...</b> 버튼을 눌러요.</li>
+      <li>작은 창이 뜨면 아래쪽 초록색 <b>Commit changes</b>를 한 번 더 눌러요.</li>
+    </ol>
+    끝이에요. 이 창은 닫아도 돼요.
+  </div>
+  <details id="offhelp" class="muted" style="display:none;margin-top:14px"><summary>이미 만들었는데 '꺼져 있어요'라면?</summary>비공개 저장소는 여기서 확인 불가 — GitHub 내 저장소 › Actions 탭에 '원본에서 업데이트 받기'가 보이면 켜진 것. GitHub 화면이 '페이지를 찾을 수 없다'로 나오면 GitHub 로그인 먼저.</details>
+  <p id="done" class="muted" style="display:none">✓ 내용을 복사했어요. 열린 GitHub 화면 아래 넓은 칸을 먼저 클릭한 뒤 붙여넣기 하세요.</p>
+  <button id="privLink" class="linkbtn" type="button" style="display:none">저장소를 비공개로 만들었어요</button>
+</main>
+<main id="priv" style="display:none">
+  <h1>마지막 단계: 자동 업데이트 켜기</h1>
+  <div class="steps"><span class="done"><span class="n">✓</span> 이름·비밀번호</span><span class="bar"></span><span class="on"><span class="n">2</span> 자동 업데이트</span></div>
+  <div class="box" style="background:#fff;border:1px solid #cfd6d1">비공개 저장소는 가계부가 확인할 수 없어요.<br>아래 버튼으로 내 GitHub <b>Actions</b> 화면을 열어 <b>'원본에서 업데이트 받기'</b>가 보이면 켜진 거예요.</div>
+  <button id="openActions" class="line" type="button">내 Actions 화면 열기</button>
+  <button id="privDone" type="button">보였어요, 설치 마치기</button>
+  <div id="privMsg" style="margin-top:12px;color:#b8433a;font-size:14px"></div>
+  <button id="privBack" class="linkbtn" type="button">← 돌아가기</button>
+</main>
+<script>
+  const KEY = 'gb_github_id';
+  // 이 가계부 주소의 첫 부분(예: uri-gagyebu.xxx.workers.dev → uri-gagyebu)이 설치 때 정한 이름 = 저장소 이름
+  const UPSTREAM = 'https://raw.githubusercontent.com/moamoa-money/uri-gagyebu/main/.github/workflows/sync-upstream.yml';
+  const $ = (s) => document.getElementById(s);
+  const host = location.hostname.split('.')[0];
+  $('repo').value = /^[A-Za-z0-9._-]+$/.test(host) && host !== 'localhost' ? host : 'uri-gagyebu';
+  $('id').value = localStorage.getItem('gb_github_id') || '';
+  // 깃허브가 내용을 주소에 담아 보내면 500 오류를 내서: 내용은 미리 받아 두었다가 누르는 순간 복사하고, 빈 새 파일 화면만 연다
+  let text = '';
+  fetch(UPSTREAM, { cache: 'no-store' }).then((r) => r.ok ? r.text() : '').then((t) => { text = t; }).catch(() => {});
+  const FILE = '.github/workflows/sync-upstream.yml';
+  const hp = location.hostname.toLowerCase().split('.');
+  const cfId = hp.length === 4 && hp[2] === 'workers' && hp[3] === 'dev' ? hp[1] : '';
+  let bad = false;
+  // 설치 마무리 모드 (?setup=1): 새 설치는 여기까지 마쳐야 가계부로 들어감 → 켜짐 확인(또는 비공개 본인 확인) 때 서버에 '마침' 표시
+  const SETUP = new URLSearchParams(location.search).get('setup') === '1';
+  const finish = (how) => fetch('/api/update-done', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Gagyebu': '1' }, credentials: 'same-origin', body: JSON.stringify({ how }) })
+    .then((r) => { if (r.status === 401) return location.replace('/'); if (!r.ok) throw 0; $('main').style.display = 'none'; $('priv').style.display = 'none'; $('fin').style.display = ''; })
+    .catch(() => { $('msg').textContent = '잠깐 문제가 생겼어요. 다시 해 주세요.'; $('privMsg').textContent = '잠깐 문제가 생겼어요. 다시 해 주세요.'; });
+  if (SETUP) {
+    $('title').textContent = '마지막 단계: 자동 업데이트 켜기';
+    $('setupSteps').style.display = ''; $('privLink').style.display = '';
+    $('steps').lastChild.textContent = ' 끝나면 이 화면으로 돌아오세요. 저절로 확인해요.';
+    $('privLink').onclick = () => { $('main').style.display = 'none'; $('priv').style.display = ''; };
+    $('privBack').onclick = () => { $('priv').style.display = 'none'; $('main').style.display = ''; };
+    $('openActions').onclick = () => {
+      const { id, repo } = read();
+      if (!/^[A-Za-z0-9-]+$/.test(id)) { $('privMsg').textContent = '앞 화면에서 GitHub 아이디를 먼저 넣어 주세요.'; return; }
+      localStorage.setItem(KEY, id); $('privMsg').textContent = '';
+      window.open(`https://github.com/${id}/${repo}/actions`, '_blank', 'noopener');
+    };
+    $('privDone').onclick = () => {
+      if (!/^[A-Za-z0-9-]+$/.test(read().id)) { $('privMsg').textContent = '앞 화면에서 GitHub 아이디를 먼저 넣어 주세요.'; return; }
+      finish('private');
+    };
+  }
+  const read = () => ({ id: $('id').value.trim().replace(/^@/, ''), repo: $('repo').value.trim() });
+  // 내 저장소에 장치가 있는지 + 내용이 원본 장치가 맞는지 확인 (공개 저장소만 볼 수 있음)
+  const check = async () => {
+    const { id, repo } = read(); const st = $('state');
+    bad = false; $('badbox').style.display = 'none'; $('offhelp').style.display = 'none'; $('steps').style.display = '';
+    $('go').textContent = 'GitHub에서 켜기'; $('go').disabled = false; st.className = ''; st.textContent = '';
+    if (!/^[A-Za-z0-9-]+$/.test(id) || !/^[A-Za-z0-9._-]+$/.test(repo)) return;
+    st.textContent = '확인 중…';
+    try {
+      const r = await fetch(`https://api.github.com/repos/${id}/${repo}/contents/${FILE}`);
+      if (r.status === 404) {
+        st.className = 'off';
+        // 앱 주소 uri-gagyebu.○○○.workers.dev 의 ○○○(클라우드플레어 아이디)를 GitHub 아이디로 넣는 실수가 흔해서 알아봄
+        // 파일이 없는 것만으론 모름 → 저장소 자체가 없을 때만 실수로 봄 (두 아이디가 같은 분은 저장소가 있음)
+        if (cfId && id.toLowerCase() === cfId && (await fetch(`https://api.github.com/repos/${id}/${repo}`)).status === 404) {
+          st.innerHTML = '이건 가계부 주소 속 아이디(Cloudflare 아이디)예요. 여기에는 <b>GitHub 아이디</b>를 넣어 주세요.<br><span class="muted">GitHub 아이디 확인: <a href="https://github.com" target="_blank" rel="noreferrer">github.com</a> 첫 화면 <b>Welcome to GitHub, ○○○</b> 의 ○○○</span>';
+          $('go').disabled = true; $('steps').style.display = 'none';
+          return;
+        }
+        st.textContent = '꺼져 있어요'; $('offhelp').style.display = ''; return;
+      }
+      if (!r.ok) { st.textContent = ''; return; }
+      const j = await r.json();
+      const bin = atob((j.content || '').replace(/\s/g, ''));
+      const t = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+      if (t.includes('github.com/moamoa-money/uri-gagyebu') && t.includes('git fetch')) {
+        st.className = 'on'; st.textContent = '켜져 있어요 ✓'; $('go').disabled = true; $('steps').style.display = 'none';
+        if (SETUP) finish('on');
+      } else {
+        bad = true; st.className = 'bad'; st.textContent = '내용이 잘못됐어요';
+        $('go').textContent = 'GitHub에서 고치기'; $('badbox').style.display = ''; $('steps').style.display = 'none';
+      }
+    } catch { st.textContent = ''; }
+  };
+  $('id').addEventListener('change', check); $('repo').addEventListener('change', check);
+  check();
+  const go = () => {
+    const { id, repo } = read();
+    $('msg').textContent = '';
+    if (!/^[A-Za-z0-9-]+$/.test(id)) { $('msg').textContent = 'GitHub 아이디를 확인해 주세요 (영어·숫자·- 만 들어가요).'; return; }
+    if (!/^[A-Za-z0-9._-]+$/.test(repo)) { $('msg').textContent = '저장소 이름을 확인해 주세요.'; return; }
+    if (!text) { $('msg').textContent = '원본을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'; return; }
+    localStorage.setItem(KEY, id);
+    const target = bad ? `https://github.com/${id}/${repo}/edit/main/${FILE}` : `https://github.com/${id}/${repo}/new/main?filename=${encodeURIComponent(FILE)}`;
+    // 복사를 '먼저' 시작(창이 먼저 열리면 이 화면이 초점을 잃어 복사가 막힘) → 빈 창을 열어 두고 → 복사 성공 때만 GitHub로, 실패면 창 닫고 알림
+    let copying;
+    try { copying = navigator.clipboard.writeText(text); } catch (e) { copying = Promise.reject(e); }
+    const w = window.open('', '_blank');
+    copying.then(() => {
+      $('fail').style.display = 'none'; $('done').style.display = 'block';
+      if (w) { w.opener = null; w.location.href = target; } else window.open(target, '_blank');
+    }).catch(() => {
+      if (w) w.close();
+      $('done').style.display = 'none'; $('yml').value = text; $('fail').style.display = 'block';
+    });
+  };
+  $('go').onclick = go; $('again').onclick = go;
+  // 깃허브에서 저장하고 이 창으로 돌아오면 저절로 다시 확인
+  const again = () => document.visibilityState === 'visible' && $('state').className !== 'on' && check();
+  addEventListener('focus', again); document.addEventListener('visibilitychange', again);
+  $('yml').onfocus = (e) => e.target.select();
+</script>
+</body>
+</html>
